@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#17172b" />
+  <meta name="description" content="Личный электронный дневник: расписание, оценки и расчёт среднего балла." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>Дневник — мой учебный план</title>
+  <style>
+    :root {
+      --bg: #f4f4fa;
+      --surface: #ffffff;
+      --surface-2: #f8f8fc;
+      --ink: #202039;
+      --muted: #85859d;
+      --line: #ececf4;
+      --primary: #7065e8;
+      --primary-dark: #5146ca;
+      --primary-soft: #eeedff;
+      --green: #238a68;
+      --green-soft: #e8f7f0;
+      --amber: #b8791d;
+      --amber-soft: #fff4df;
+      --red: #c14f5d;
+      --red-soft: #fff0f1;
+      --shadow: 0 12px 35px rgba(34, 30, 82, .07);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0; color: var(--ink); background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased; padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { max-width: 980px; margin: 0 auto; padding: 18px 16px 30px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:11px; min-width:0; }
+    .brand-mark { width:42px; height:42px; border-radius:15px; background:linear-gradient(145deg,#8278f5,#5145c8); color:#fff; display:grid; place-items:center; box-shadow:0 7px 18px rgba(105,93,222,.3); font-size:21px; }
+    .brand-title { font-weight:850; letter-spacing:-.04em; font-size:20px; line-height:1.05; }
+    .brand-sub { color:var(--muted); font-size:11px; margin-top:4px; }
+    .icon-btn { border:0; background:var(--surface); width:42px; height:42px; border-radius:15px; box-shadow:var(--shadow); color:var(--ink); font-size:18px; }
+    .page { display:none; animation:appear .18s ease-out; }
+    .page.active { display:block; }
+    @keyframes appear { from {opacity:.55; transform:translateY(4px)} to {opacity:1; transform:none} }
+    .greeting { background:linear-gradient(125deg,#201e3c 0%,#35306c 58%,#665bd0 100%); color:white; border-radius:27px; padding:23px; position:relative; overflow:hidden; box-shadow:0 15px 32px rgba(46,39,112,.18); }
+    .greeting:after { content:""; position:absolute; width:190px;height:190px;border-radius:50%;border:1px solid rgba(255,255,255,.13);right:-52px;top:-85px;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 46px rgba(255,255,255,.025); }
+    .eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:rgba(255,255,255,.67); font-weight:750; }
+    .greeting h1 { font-size:27px; line-height:1.12; margin:9px 0 6px; letter-spacing:-.045em; }
+    .greeting p { margin:0; color:rgba(255,255,255,.72); font-size:13px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0 24px; }
+    .stat { background:var(--surface); border-radius:19px; padding:15px 13px; box-shadow:var(--shadow); min-width:0; }
+    .stat-label { color:var(--muted); font-size:11px; font-weight:650; }
+    .stat-value { font-size:25px; font-weight:850; letter-spacing:-.05em; margin-top:5px; }
+    .stat-hint { color:var(--muted); font-size:10px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:23px 2px 12px; }
+    .section-head h2 { font-size:17px; margin:0; letter-spacing:-.025em; }
+    .text-btn { border:0; color:var(--primary-dark); background:transparent; font-size:12px; font-weight:800; padding:7px 2px; }
+    .card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .today-list { padding:5px 16px; }
+    .lesson { display:grid; grid-template-columns:54px 4px minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); }
+    .lesson:last-child { border-bottom:0; }
+    .lesson-time { font-size:12px; font-weight:800; color:#5f5e78; line-height:1.4; }
+    .lesson-color { height:39px; border-radius:8px; width:4px; }
+    .lesson-name { font-size:13px; font-weight:800; }
+    .lesson-room { color:var(--muted); font-size:11px; margin-top:3px; }
+    .lesson-index { color:#b0afc1; font-size:11px; font-weight:750; }
+    .empty { text-align:center; padding:27px 18px; color:var(--muted); }
+    .empty-icon { width:48px;height:48px;border-radius:17px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;margin:0 auto 12px;font-size:23px; }
+    .empty strong { color:var(--ink); display:block; font-size:14px; margin-bottom:5px; }
+    .empty span { font-size:12px; line-height:1.45; display:block; }
+    .subject-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+    .subject-card { padding:15px; position:relative; overflow:hidden; }
+    .subject-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .subject-dot { width:9px;height:9px;border-radius:50%; flex:none; }
+    .subject-title { font-size:13px;font-weight:800; overflow-wrap:anywhere; }
+    .subject-average { font-size:28px; font-weight:850; letter-spacing:-.06em; margin-top:15px; }
+    .subject-meta { color:var(--muted); font-size:10px; margin-top:1px; }
+    .subject-footer { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); margin-top:12px; padding-top:10px; gap:6px; }
+    .grade-pill { font-size:10px;font-weight:800;padding:5px 8px;border-radius:9px;background:var(--primary-soft);color:var(--primary-dark);white-space:nowrap; }
+    .quarter-link { border:0;background:transparent;color:var(--muted);font-size:10px;font-weight:750;padding:4px 0; }
+    .page-title-row { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 1px 18px; }
+    .page-title-row h1 { font-size:25px; letter-spacing:-.05em; margin:0; }
+    .page-title-row p { margin:5px 0 0;color:var(--muted);font-size:12px; }
+    .primary-btn { border:0; border-radius:14px; background:var(--primary); color:white; font-size:12px; font-weight:800; padding:12px 14px; box-shadow:0 7px 15px rgba(112,101,232,.23); }
+    .primary-btn:active { transform:translateY(1px); }
+    .secondary-btn { border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink); font-size:12px; font-weight:750; padding:10px 13px; }
+    .day-tabs { display:flex; gap:7px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none; }
+    .day-tabs::-webkit-scrollbar { display:none; }
+    .day-tab { border:1px solid var(--line); background:white; color:var(--muted); border-radius:13px; padding:9px 13px; min-width:49px; font-size:11px; font-weight:800; }
+    .day-tab small { display:block; font-size:9px; font-weight:650; margin-top:3px; }
+    .day-tab.selected { color:white; background:var(--ink); border-color:var(--ink); }
+    .schedule-card { padding:4px 16px; }
+    .schedule-actions { display:flex; justify-content:flex-end; margin-bottom:12px; gap:8px; }
+    .grade-controls { display:flex; gap:8px; margin-bottom:14px; }
+    .select-control { min-width:0; flex:1; background:white; border:1px solid var(--line); border-radius:13px; padding:11px 12px; color:var(--ink); font-size:12px; outline:none; }
+    .subject-summary-list { display:grid; gap:9px; margin-bottom:17px; }
+    .summary-row { display:flex; align-items:center; gap:12px; padding:13px 14px; }
+    .summary-main { flex:1; min-width:0; }
+    .summary-main strong { font-size:13px; display:block; }
+    .summary-main span { font-size:10px;color:var(--muted);display:block;margin-top:3px; }
+    .summary-number { font-weight:850;font-size:21px;letter-spacing:-.04em; }
+    .grade-list { overflow:hidden; }
+    .grade-row { display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line); }
+    .grade-row:last-child { border-bottom:0; }
+    .mark { width:38px;height:38px;display:grid;place-items:center;border-radius:13px;font-weight:900;font-size:17px;flex:none; }
+    .mark-5 { background:#e7f7ee;color:#218258; }
+    .mark-4 { background:#eff0ff;color:#625bd3; }
+    .mark-3 { background:#fff3df;color:#b2761c; }
+    .mark-2 { background:#fff0f1;color:#c04f5c; }
+    .grade-info { flex:1;min-width:0; }
+    .grade-info strong { display:block;font-size:12px; }
+    .grade-info span { display:block;color:var(--muted);font-size:10px;margin-top:3px; }
+    .grade-extra { font-size:10px;color:var(--green);font-weight:800; }
+    .row-actions { display:flex;gap:3px; }
+    .mini-btn { border:0;background:transparent;color:#aaa9ba;width:27px;height:30px;border-radius:8px;font-size:14px; }
+    .mini-btn:hover { background:var(--surface-2);color:var(--ink); }
+    .calc-panel { padding:18px; }
+    .calc-top { display:flex;gap:8px;align-items:center;margin-bottom:14px; }
+    .calc-top .select-control { flex:1; }
+    .calc-note { background:var(--primary-soft);color:#5149aa;border-radius:13px;padding:11px 12px;font-size:11px;line-height:1.45;margin:12px 0; }
+    .calc-list { display:grid;gap:8px; }
+    .calc-item { display:grid;grid-template-columns:1fr 74px 74px 30px;gap:6px;align-items:center; }
+    .calc-item input { width:100%; min-width:0;border:1px solid var(--line);border-radius:11px;padding:10px 8px;font-size:12px;outline:none;background:#fff; }
+    .calc-item input:focus,.field input:focus,.field select:focus,.field textarea:focus { border-color:#a9a3ff;box-shadow:0 0 0 3px rgba(112,101,232,.1); }
+    .calc-remove { border:0;background:var(--red-soft);color:var(--red);border-radius:9px;height:34px;font-weight:800; }
+    .calc-labels { display:grid;grid-template-columns:1fr 74px 74px 30px;gap:6px;color:var(--muted);font-size:9px;padding:0 2px 6px; }
+    .calc-result { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px; }
+    .result-box { background:var(--surface-2);border-radius:15px;padding:13px; }
+    .result-box span { color:var(--muted);font-size:10px;display:block; }
+    .result-box strong { font-size:25px;letter-spacing:-.05em;display:block;margin-top:4px; }
+    .target-box { margin-top:10px;background:#f2f1ff;border-radius:15px;padding:14px; }
+    .target-box strong { color:var(--primary-dark);font-size:13px; }
+    .target-box p { color:#66628f;font-size:11px;line-height:1.45;margin:5px 0 0; }
+    .bottom-nav { position:fixed;z-index:20;bottom:0;left:0;right:0;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-top:1px solid rgba(230,230,241,.9);display:flex;justify-content:center; }
+    .nav-inner { width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px; }
+    .nav-item { border:0;background:transparent;color:#9998ad;border-radius:13px;padding:7px 3px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;font-weight:750; }
+    .nav-item .nav-icon { font-size:19px;line-height:1.2; }
+    .nav-item.active { color:var(--primary-dark);background:var(--primary-soft); }
+    .modal-backdrop { display:none;position:fixed;inset:0;z-index:50;background:rgba(22,21,43,.48);padding:18px;align-items:flex-end;justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:100%;max-width:520px;max-height:88vh;overflow:auto;background:white;border-radius:25px 25px 18px 18px;padding:21px 18px 20px;box-shadow:0 20px 70px rgba(0,0,0,.2);animation:slideup .2s ease-out; }
+    @keyframes slideup { from{transform:translateY(25px);opacity:.5}to{transform:none;opacity:1} }
+    .modal-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:17px; }
+    .modal-head h2 { margin:0;font-size:19px;letter-spacing:-.04em; }
+    .close-btn { border:0;background:var(--surface-2);width:32px;height:32px;border-radius:11px;font-size:17px;color:var(--muted); }
+    .form-grid { display:grid;grid-template-columns:1fr 1fr;gap:11px; }
+    .field { display:flex;flex-direction:column;gap:6px;min-width:0; }
+    .field.full { grid-column:1/-1; }
+    .field label { color:#77768e;font-size:10px;font-weight:800; }
+    .field input,.field select,.field textarea { border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:white;color:var(--ink);font-size:13px;min-width:0;outline:none;width:100%; }
+    .field textarea { resize:vertical;min-height:66px; }
+    .modal-actions { display:flex;gap:8px;margin-top:18px; }
+    .modal-actions button { flex:1; }
+    .color-palette { display:flex;gap:9px;flex-wrap:wrap; }
+    .color-choice { width:27px;height:27px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px var(--line); }
+    .color-choice.selected { box-shadow:0 0 0 2px var(--primary); }
+    .settings-list { display:grid;gap:10px; }
+    .settings-item { display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:14px;padding:13px; }
+    .settings-item strong { font-size:12px;display:block; }
+    .settings-item span { color:var(--muted);font-size:10px;display:block;margin-top:3px; }
+    .settings-item button { flex:none; }
+    .toast { position:fixed;z-index:90;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#25243e;color:white;border-radius:13px;padding:11px 15px;font-size:12px;font-weight:700;box-shadow:var(--shadow);transition:.2s;white-space:nowrap;max-width:calc(100vw - 30px); }
+    .toast.show { opacity:1;transform:translate(-50%,0); }
+    .muted-small { color:var(--muted);font-size:10px;line-height:1.45; }
+    .divider { height:1px;background:var(--line);margin:15px 0; }
+    .danger-text { color:var(--red)!important; }
+    @media (min-width:700px) {
+      .app-shell { padding:28px 25px 40px; }
+      .greeting { padding:30px 32px; }
+      .greeting h1 { font-size:32px; }
+      .subject-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .modal-backdrop { align-items:center; }
+      .modal { border-radius:24px; }
+      .home-columns { display:grid;grid-template-columns:1.08fr .92fr;gap:16px;align-items:start; }
+      .home-columns .section-head { margin-top:4px; }
+    }
+    @media (max-width:370px) {
+      .app-shell { padding-left:12px;padding-right:12px; }
+      .stat { padding:13px 10px; }
+      .stat-value { font-size:22px; }
+      .subject-grid { gap:8px; }
+      .subject-card { padding:12px; }
+      .calc-item,.calc-labels { grid-template-columns:1fr 62px 62px 27px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">▤</div>
+        <div><div class="brand-title">Дневник</div><div class="brand-sub">твой учебный помощник</div></div>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Настройки" title="Настройки">⚙</button>
+    </header>
+
+    <section class="page active" id="page-home">
+      <div class="greeting">
+        <div class="eyebrow" id="todayLabel">ТВОЙ ДЕНЬ</div>
+        <h1>Всё под контролем.</h1>
+        <p>Расписание, оценки и средний балл — в одном месте.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Средний балл</div><div class="stat-value" id="overallAverage">—</div><div class="stat-hint">по всем оценкам</div></div>
+        <div class="stat"><div class="stat-label">Оценок</div><div class="stat-value" id="overallCount">0</div><div class="stat-hint">добавлено тобой</div></div>
+        <div class="stat"><div class="stat-label">Предметов</div><div class="stat-value" id="subjectCount">0</div><div class="stat-hint">в твоём дневнике</div></div>
+      </div>
+      <div class="home-columns">
+        <div>
+          <div class="section-head"><h2>Сегодня по расписанию</h2><button class="text-btn" data-go="schedule">Всё расписание →</button></div>
+          <div class="card today-list" id="todaySchedule"></div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Успеваемость</h2><button class="text-btn" data-go="grades">Все оценки →</button></div>
+          <div class="subject-grid" id="homeSubjects"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-schedule">
+      <div class="page-title-row"><div><h1>Расписание</h1><p>Собери свою учебную неделю.</p></div><button class="primary-btn" id="addLessonBtn">＋ Урок</button></div>
+      <div class="day-tabs" id="dayTabs"></div>
+      <div class="schedule-actions"><button class="secondary-btn" id="manageSubjectsBtn">Предметы</button></div>
+      <div class="card schedule-card" id="scheduleList"></div>
+    </section>
+
+    <section class="page" id="page-grades">
+      <div class="page-title-row"><div><h1>Оценки</h1><p>Следи за средним и прогнозом за четверть.</p></div><button class="primary-btn" id="addGradeBtn">＋ Оценка</button></div>
+      <div class="subject-summary-list" id="gradeSummaries"></div>
+      <div class="section-head"><h2>Журнал оценок</h2><button class="text-btn" id="manageSubjectsFromGrades">Предметы ⚙</button></div>
+      <div class="grade-controls"><select class="select-control" id="gradeFilter"><option value="all">Все предметы</option></select><select class="select-control" id="gradeSort"><option value="date">Сначала новые</option><option value="subject">По предметам</option></select></div>
+      <div class="card grade-list" id="gradeList"></div>
+    </section>
+
+    <section class="page" id="page-calculator">
+      <div class="page-title-row"><div><h1>Калькулятор</h1><p>Проверь средний и узнай, какая оценка нужна.</p></div></div>
+      <div class="card calc-panel">
+        <div class="calc-top"><select class="select-control" id="calcSubject"><option value="custom">Свой расчёт</option></select><button class="secondary-btn" id="loadCalcSubject">Загрузить</button></div>
+        <div class="calc-note">Добавляй оценки и при необходимости указывай вес. Например, контрольная может иметь вес 2, а обычный ответ — вес 1. Доп. балл можно поставить отдельно.</div>
+        <div class="calc-labels"><span>Оценка</span><span>Доп. балл</span><span>Вес</span><span></span></div>
+        <div class="calc-list" id="calcList"></div>
+        <button class="secondary-btn" style="width:100%;margin-top:10px" id="addCalcRow">＋ Добавить оценку</button>
+        <div class="calc-result">
+          <div class="result-box"><span>Средний балл</span><strong id="calcAverage">—</strong></div>
+          <div class="result-box"><span>Прогноз оценки</span><strong id="calcForecast">—</strong></div>
+        </div>
+        <div class="divider"></div>
+        <div class="form-grid">
+          <div class="field"><label for="calcTarget">Хочу получить за четверть</label><select id="calcTarget"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></div>
+          <div class="field"><label for="calcNextWeight">Вес следующей оценки</label><input id="calcNextWeight" type="number" min="1" max="5" step="1" value="1" /></div>
+        </div>
+        <div class="target-box" id="calcTargetResult"><strong>Добавь оценки для расчёта</strong><p>Здесь появится подсказка, какую оценку нужно получить следующей.</p></div>
+        <p class="muted-small" style="margin:12px 1px 0">Расчёт ориентировочный: учитель может учитывать контрольные, ответы, самостоятельные и другие работы по-разному.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Основная навигация"><div class="nav-inner">
+    <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span><span>Главная</span></button>
+    <button class="nav-item" data-page="schedule"><span class="nav-icon">▦</span><span>Расписание</span></button>
+    <button class="nav-item" data-page="grades"><span class="nav-icon">★</span><span>Оценки</span></button>
+    <button class="nav-item" data-page="calculator"><span class="nav-icon">±</span><span>Калькулятор</span></button>
+  </div></nav>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true"><div class="modal" id="modalContent"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    'use strict';
+    const KEY = 'dnevnikPlusData_v1';
+    const COLORS = ['#7a70e8','#e28b68','#49a58b','#d36a91','#5e9bd7','#b18a4d','#8a78bd','#66a6a8'];
+    const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+    const DAY_SHORT = ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'];
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+    const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+    const todayIndex = () => (new Date().getDay() + 6) % 7;
+    const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+    const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let state = loadState();
+    let selectedDay = todayIndex();
+    let editingGradeId = null, editingLessonId = null, selectedColor = COLORS[0];
+    let calcRows = [];
+
+    function emptyState(){ return {subjects:[],schedule:[],grades:[],quarterMarks:{},settings:{rounding:'standard'}}; }
+    function loadState(){
+      try { const raw=localStorage.getItem(KEY); if(!raw) return emptyState(); const parsed=JSON.parse(raw); return {...emptyState(),...parsed,settings:{...emptyState().settings,...(parsed.settings||{})}}; }
+      catch(e){ return emptyState(); }
+    }
+    function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+    function subject(id){ return state.subjects.find(s=>s.id===id); }
+    function gradeScore(g){ return Math.max(2,Math.min(5,Number(g.value)+Number(g.bonus||0))); }
+    function statsFor(subjectId){
+      const rows=state.grades.filter(g=>g.subjectId===subjectId);
+      const totalWeight=rows.reduce((a,g)=>a+Math.max(1,Number(g.weight)||1),0);
+      const total=rows.reduce((a,g)=>a+gradeScore(g)*Math.max(1,Number(g.weight)||1),0);
+      return {count:rows.length,weight:totalWeight,mean:totalWeight?total/totalWeight:null,total};
+    }
+    function allStats(){
+      const rows=state.grades; const w=rows.reduce((a,g)=>a+Math.max(1,Number(g.weight)||1),0);
+      const s=rows.reduce((a,g)=>a+gradeScore(g)*Math.max(1,Number(g.weight)||1),0);
+      return {count:rows.length,mean:w?s/w:null};
+    }
+    function forecast(avg){ return avg==null?'—':String(Math.max(2,Math.min(5,Math.round(avg)))); }
+    function niceAvg(n){ return n==null?'—':n.toFixed(2).replace('.',','); }
+    function markClass(n){ return 'mark-' + Math.round(Math.max(2,Math.min(5,n))); }
+    function toast(msg){ const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100); }
+    function setPage(name){
+      $$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+      $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+      render(); window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function openModal(html){ $('#modalContent').innerHTML=html;$('#modalBackdrop').classList.add('open'); }
+    function closeModal(){ $('#modalBackdrop').classList.remove('open'); }
+    function subjectOptions(selected=''){
+      return state.subjects.map(s=>`<option value="${s.id}" ${s.id===selected?'selected':''}>${esc(s.name)}</option>`).join('');
+    }
+    function ensureSubjects(){ if(!state.subjects.length){toast('Сначала добавь хотя бы один предмет');openSubjectModal();return false;}return true; }
+
+    function render(){ renderHome();renderSchedule();renderGrades();renderCalcSelectors(); }
+    function renderHome(){
+      const now=new Date();
+      $('#todayLabel').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+      const a=allStats();$('#overallAverage').textContent=niceAvg(a.mean);$('#overallCount').textContent=a.count;$('#subjectCount').textContent=state.subjects.length;
+      const todays=state.schedule.filter(x=>x.day===todayIndex()).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+      const box=$('#todaySchedule');
+      if(!todays.length){box.innerHTML=`<div class="empty"><div class="empty-icon">▦</div><strong>На сегодня уроков нет</strong><span>Добавь предметы и составь расписание на неделю.</span><button class="text-btn" data-go="schedule">Настроить расписание →</button></div>`;}
+      else box.innerHTML=todays.map((l,i)=>{const s=subject(l.subjectId);return `<div class="lesson"><div class="lesson-time">${esc(l.start||'—')}<br>${esc(l.end||'')}</div><div class="lesson-color" style="background:${s?.color||'#aaa'}"></div><div><div class="lesson-name">${esc(s?.name||'Удалённый предмет')}</div><div class="lesson-room">${l.room?`Кабинет ${esc(l.room)}`:' '}</div></div><div class="lesson-index">${i+1}</div></div>`}).join('');
+      const subs=$('#homeSubjects');
+      if(!state.subjects.length){subs.innerHTML=`<div class="card empty" style="grid-column:1/-1"><div class="empty-icon">＋</div><strong>Добавь первый предмет</strong><span>Затем сможешь вносить оценки и считать средний балл.</span><button class="primary-btn" style="margin-top:12px" id="firstSubjectBtn">Добавить предмет</button></div>`;$('#firstSubjectBtn')?.addEventListener('click',openSubjectModal);}
+      else subs.innerHTML=state.subjects.slice(0,6).map(s=>subjectCard(s)).join('');
+    }
+    function subjectCard(s){
+      const st=statsFor(s.id), q=state.quarterMarks[s.id];
+      const outcome=q?.mark?`Четверть: ${q.mark}`:`Прогноз: ${forecast(st.mean)}`;
+      return `<div class="card subject-card"><div class="subject-top"><span class="subject-dot" style="background:${s.color}"></span><span class="subject-title">${esc(s.name)}</span></div><div class="subject-average">${niceAvg(st.mean)}</div><div class="subject-meta">${st.count} ${plural(st.count,['оценка','оценки','оценок'])}</div><div class="subject-footer"><span class="grade-pill">${outcome}</span><button class="quarter-link" data-quarter="${s.id}">Изменить</button></div></div>`;
+    }
+    function plural(n, forms){const x=Math.abs(n)%100, y=x%10;if(x>10&&x<20)return forms[2];if(y>1&&y<5)return forms[1];if(y===1)return forms[0];return forms[2];}
+    function renderSchedule(){
+      $('#dayTabs').innerHTML=DAYS.map((d,i)=>`<button class="day-tab ${selectedDay===i?'selected':''}" data-day="${i}">${DAY_SHORT[i]}<small>${d.slice(0,2)}</small></button>`).join('');
+      const rows=state.schedule.filter(l=>l.day===selectedDay).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+      const box=$('#scheduleList');
+      if(!rows.length){box.innerHTML=`<div class="empty"><div class="empty-icon">＋</div><strong>Пока пусто</strong><span>Добавь урок на ${DAYS[selectedDay].toLowerCase()} и постепенно собери всё расписание.</span><button class="primary-btn" style="margin-top:13px" id="emptyAddLesson">Добавить урок</button></div>`;$('#emptyAddLesson')?.addEventListener('click',openLessonModal);}
+      else box.innerHTML=rows.map((l,i)=>{const s=subject(l.subjectId);return `<div class="lesson"><div class="lesson-time">${esc(l.start||'—')}<br>${esc(l.end||'')}</div><div class="lesson-color" style="background:${s?.color||'#aaa'}"></div><div><div class="lesson-name">${esc(s?.name||'Предмет удалён')}</div><div class="lesson-room">${l.room?`Кабинет ${esc(l.room)}`:'Без кабинета'}</div></div><div class="row-actions"><button class="mini-btn" data-edit-lesson="${l.id}" aria-label="Изменить">✎</button><button class="mini-btn" data-delete-lesson="${l.id}" aria-label="Удалить">×</button></div></div>`}).join('');
+    }
+    function renderGrades(){
+      const sums=$('#gradeSummaries');
+      if(!state.subjects.length) sums.innerHTML=`<div class="card empty"><div class="empty-icon">★</div><strong>Пока нет предметов</strong><span>Добавь предмет, чтобы вносить оценки.</span><button class="primary-btn" style="margin-top:12px" id="gradesAddSubject">Добавить предмет</button></div>`;
+      else sums.innerHTML=state.subjects.map(s=>{const st=statsFor(s.id),q=state.quarterMarks[s.id];return `<div class="card summary-row"><span class="subject-dot" style="width:11px;height:11px;background:${s.color}"></span><div class="summary-main"><strong>${esc(s.name)}</strong><span>${st.count} оценок · ${q?.mark?`четвертная выставлена вручную`:'ориентировочный прогноз'}</span></div><div style="text-align:right"><div class="summary-number">${niceAvg(st.mean)}</div><div class="grade-pill">${q?.mark?`Итог: ${q.mark}`:`Прогноз: ${forecast(st.mean)}`}</div></div><button class="mini-btn" data-quarter="${s.id}" title="Выставить оценку за четверть">✎</button></div>`}).join('');
+      const filter=$('#gradeFilter'), old=filter.value||'all';filter.innerHTML='<option value="all">Все предметы</option>'+state.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');filter.value=state.subjects.some(s=>s.id===old)?old:'all';
+      let rows=state.grades.filter(g=>filter.value==='all'||g.subjectId===filter.value);
+      if($('#gradeSort').value==='subject') rows.sort((a,b)=>(subject(a.subjectId)?.name||'').localeCompare(subject(b.subjectId)?.name||'')||b.date.localeCompare(a.date));
+      else rows.sort((a,b)=>b.date.localeCompare(a.date));
+      const list=$('#gradeList');
+      if(!rows.length) list.innerHTML=`<div class="empty"><div class="empty-icon">★</div><strong>Оценок пока нет</strong><span>Добавь первую оценку — дневник начнёт считать средний балл автоматически.</span></div>`;
+      else list.innerHTML=rows.map(g=>{const s=subject(g.subjectId), val=gradeScore(g), bonus=Number(g.bonus||0);return `<div class="grade-row"><div class="mark ${markClass(val)}">${g.value}</div><div class="grade-info"><strong>${esc(s?.name||'Удалённый предмет')}</strong><span>${fmtDate(g.date)}${g.note?' · '+esc(g.note):''}${g.weight>1?' · вес '+g.weight:''}</span>${bonus?`<span class="grade-extra">Доп. балл ${bonus>0?'+':''}${bonus}</span>`:''}</div><div class="row-actions"><button class="mini-btn" data-edit-grade="${g.id}" aria-label="Изменить">✎</button><button class="mini-btn" data-delete-grade="${g.id}" aria-label="Удалить">×</button></div></div>`}).join('');
+      $('#gradesAddSubject')?.addEventListener('click',openSubjectModal);
+    }
+    function renderCalcSelectors(){
+      const sel=$('#calcSubject'), old=sel.value||'custom';sel.innerHTML='<option value="custom">Свой расчёт</option>'+state.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel.value=state.subjects.some(s=>s.id===old)?old:'custom';
+    }
+
+    function openSubjectModal(id=null){
+      const existing=id?subject(id):null; selectedColor=existing?.color||COLORS[state.subjects.length%COLORS.length];
+      openModal(`<div class="modal-head"><h2>${existing?'Изменить предмет':'Новый предмет'}</h2><button class="close-btn" data-close>×</button></div><form id="subjectForm"><div class="field"><label>Название предмета</label><input name="name" maxlength="40" placeholder="Например, математика" required value="${esc(existing?.name||'')}" /></div><div class="field" style="margin-top:15px"><label>Цвет предмета</label><div class="color-palette">${COLORS.map(c=>`<button type="button" class="color-choice ${selectedColor===c?'selected':''}" data-color="${c}" style="background:${c}"></button>`).join('')}</div></div><div class="modal-actions"><button type="button" class="secondary-btn" data-close>Отмена</button><button class="primary-btn">Сохранить</button></div></form>${existing?`<div class="divider"></div><button class="secondary-btn danger-text" style="width:100%" id="deleteSubjectBtn">Удалить предмет</button>`:''}`);
+      $('#subjectForm').addEventListener('submit',e=>{e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;if(existing){existing.name=name;existing.color=selectedColor;}else state.subjects.push({id:uid(),name,color:selectedColor});save();closeModal();render();toast('Предмет сохранён');});
+      $('#deleteSubjectBtn')?.addEventListener('click',()=>{if(!confirm('Удалить предмет? Его оценки и уроки также будут удалены.'))return;state.subjects=state.subjects.filter(s=>s.id!==id);state.schedule=state.schedule.filter(l=>l.subjectId!==id);state.grades=state.grades.filter(g=>g.subjectId!==id);delete state.quarterMarks[id];save();closeModal();render();toast('Предмет удалён');});
+    }
+    function openSubjectsManager(){
+      openModal(`<div class="modal-head"><h2>Мои предметы</h2><button class="close-btn" data-close>×</button></div><div class="settings-list" id="subjectsManagerList"></div><button class="primary-btn" style="width:100%;margin-top:14px" id="addSubjectInManager">＋ Добавить предмет</button>`);
+      const list=$('#subjectsManagerList');list.innerHTML=state.subjects.length?state.subjects.map(s=>`<div class="settings-item"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="subject-dot" style="width:11px;height:11px;background:${s.color}"></span><div><strong>${esc(s.name)}</strong><span>${statsFor(s.id).count} оценок</span></div></div><button class="secondary-btn" data-edit-subject="${s.id}">Изменить</button></div>`).join(''):'<div class="empty"><strong>Предметов ещё нет</strong><span>Создай первый предмет.</span></div>';
+      $('#addSubjectInManager').addEventListener('click',()=>openSubjectModal());
+    }
+    function openLessonModal(id=null){
+      if(!ensureSubjects())return;const existing=id?state.schedule.find(x=>x.id===id):null;editingLessonId=id;
+      openModal(`<div class="modal-head"><h2>${existing?'Изменить урок':'Добавить урок'}</h2><button class="close-btn" data-close>×</button></div><form id="lessonForm"><div class="form-grid"><div class="field full"><label>Предмет</label><select name="subjectId" required>${subjectOptions(existing?.subjectId||state.subjects[0]?.id)}</select></div><div class="field"><label>День недели</label><select name="day">${DAYS.map((d,i)=>`<option value="${i}" ${(existing?.day??selectedDay)===i?'selected':''}>${d}</option>`).join('')}</select></div><div class="field"><label>Кабинет (необязательно)</label><input name="room" maxlength="15" placeholder="Например, 24" value="${esc(existing?.room||'')}" /></div><div class="field"><label>Начало</label><input name="start" type="time" value="${existing?.start||'08:00'}" required /></div><div class="field"><label>Окончание</label><input name="end" type="time" value="${existing?.end||'08:40'}" required /></div></div><div class="modal-actions"><button type="button" class="secondary-btn" data-close>Отмена</button><button class="primary-btn">Сохранить урок</button></div></form>`);
+      $('#lessonForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.end<=d.start){toast('Время окончания должно быть позже начала');return;}const item={id:existing?.id||uid(),subjectId:d.subjectId,day:Number(d.day),room:d.room.trim(),start:d.start,end:d.end};if(existing)Object.assign(existing,item);else state.schedule.push(item);selectedDay=item.day;save();closeModal();render();toast('Расписание обновлено');});
+    }
+    function openGradeModal(id=null){
+      if(!ensureSubjects())return;const existing=id?state.grades.find(x=>x.id===id):null;editingGradeId=id;
+      openModal(`<div class="modal-head"><h2>${existing?'Изменить оценку':'Новая оценка'}</h2><button class="close-btn" data-close>×</button></div><form id="gradeForm"><div class="form-grid"><div class="field full"><label>Предмет</label><select name="subjectId" required>${subjectOptions(existing?.subjectId||state.subjects[0]?.id)}</select></div><div class="field"><label>Оценка</label><select name="value">${[2,3,4,5].map(n=>`<option value="${n}" ${Number(existing?.value||5)===n?'selected':''}>${n}</option>`).join('')}</select></div><div class="field"><label>Доп. балл (например, 0,5)</label><input name="bonus" type="number" min="-1" max="1" step="0.1" value="${existing?.bonus??0}" /></div><div class="field"><label>Дата</label><input name="date" type="date" value="${existing?.date||todayISO()}" required /></div><div class="field"><label>Вес оценки</label><input name="weight" type="number" min="1" max="5" step="1" value="${existing?.weight||1}" required /></div><div class="field full"><label>Комментарий (необязательно)</label><input name="note" maxlength="70" placeholder="Контрольная, ответ у доски…" value="${esc(existing?.note||'')}" /></div></div><div class="muted-small" style="margin-top:10px">Доп. балл учитывается при расчёте среднего и ограничивается диапазоном от 2 до 5.</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close>Отмена</button><button class="primary-btn">Сохранить оценку</button></div></form>`);
+      $('#gradeForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const bonus=Number(d.bonus||0),weight=Number(d.weight);if(!Number.isFinite(bonus)||bonus < -1||bonus>1){toast('Доп. балл должен быть от −1 до +1');return;}if(!Number.isInteger(weight)||weight<1||weight>5){toast('Вес должен быть от 1 до 5');return;}const item={id:existing?.id||uid(),subjectId:d.subjectId,value:Number(d.value),bonus,date:d.date,weight,note:d.note.trim()};if(existing)Object.assign(existing,item);else state.grades.push(item);save();closeModal();render();toast('Оценка сохранена');});
+    }
+    function setQuarter(id){
+      const s=subject(id);if(!s)return;const current=state.quarterMarks[id]?.mark||'';
+      openModal(`<div class="modal-head"><h2>Оценка за четверть</h2><button class="close-btn" data-close>×</button></div><p style="font-size:13px;margin:0 0 15px;color:var(--muted)">${esc(s.name)}</p><form id="quarterForm"><div class="field"><label>Выставленная оценка</label><select name="mark"><option value="">Пока не выставлена</option>${[2,3,4,5].map(n=>`<option value="${n}" ${String(current)===String(n)?'selected':''}>${n}</option>`).join('')}</select></div><div class="field" style="margin-top:12px"><label>Комментарий (необязательно)</label><input name="note" maxlength="70" value="${esc(state.quarterMarks[id]?.note||'')}" placeholder="Например, итог после пересдачи" /></div><div class="modal-actions"><button type="button" class="secondary-btn" data-close>Отмена</button><button class="primary-btn">Сохранить</button></div></form>`);
+      $('#quarterForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.mark)state.quarterMarks[id]={mark:Number(d.mark),note:d.note.trim()};else delete state.quarterMarks[id];save();closeModal();render();toast('Итог за четверть обновлён');});
+    }
+
+    function calcMarkup(row={},i=0){return `<div class="calc-item"><input data-calc="value" type="number" min="2" max="5" step="1" value="${row.value??''}" placeholder="2–5" aria-label="Оценка"/><input data-calc="bonus" type="number" min="-1" max="1" step="0.1" value="${row.bonus??0}" aria-label="Дополнительный балл"/><input data-calc="weight" type="number" min="1" max="5" step="1" value="${row.weight??1}" aria-label="Вес"/><button class="calc-remove" data-remove-calc="${i}" aria-label="Удалить">×</button></div>`;}
+    function calculateCalcResults(){
+      const valid=calcRows.filter(r=>r.value!==''&&Number(r.value)>=2&&Number(r.value)<=5);
+      const w=valid.reduce((a,r)=>a+Math.max(1,Math.min(5,Number(r.weight)||1)),0);
+      const total=valid.reduce((a,r)=>a+Math.max(2,Math.min(5,Number(r.value)+Number(r.bonus||0)))*Math.max(1,Math.min(5,Number(r.weight)||1)),0);
+      const avg=w?total/w:null;$('#calcAverage').textContent=niceAvg(avg);$('#calcForecast').textContent=forecast(avg);
+      updateTarget(avg,total,w);
+    }
+    function renderCalc(){
+      $('#calcList').innerHTML=calcRows.map((r,i)=>calcMarkup(r,i)).join('');
+      calculateCalcResults();
+    }
+    function updateTarget(avg,total,w){
+      const target=Number($('#calcTarget').value||4), nextW=Math.max(1,Math.min(5,Number($('#calcNextWeight').value)||1));const box=$('#calcTargetResult');
+      if(avg==null){box.innerHTML='<strong>Добавь оценки для расчёта</strong><p>Здесь появится подсказка, какую оценку нужно получить следующей.</p>';return;}
+      const threshold=target-.5;const needed=(threshold*(w+nextW)-total)/nextW;
+      if(needed<=2) box.innerHTML=`<strong>Для ${target} уже достаточно текущего среднего.</strong><p>Следующая оценка не должна опустить средний ниже ${niceAvg(threshold)}.</p>`;
+      else if(needed<=5){const rounded=Math.ceil(needed-1e-9);box.innerHTML=`<strong>Для ${target} следующей оценкой нужно получить ${rounded}.</strong><p>Точный минимум — примерно ${niceAvg(needed)} при весе ${nextW}. Если оценка будет ниже, средний может не дотянуть до порога.</p>`;}
+      else box.innerHTML=`<strong>Одной оценкой до ${target} не дотянуть.</strong><p>Нужно примерно ${niceAvg(needed)} за следующую работу, а максимальная оценка — 5. Несколько будущих оценок могут изменить результат.</p>`;
+    }
+    function loadSubjectIntoCalc(){
+      const id=$('#calcSubject').value;if(id==='custom'){toast('Выбран свой расчёт');return;}const rows=state.grades.filter(g=>g.subjectId===id).map(g=>({value:g.value,bonus:g.bonus||0,weight:g.weight||1}));calcRows=rows;renderCalc();toast(rows.length?'Оценки предмета загружены':'У этого предмета пока нет оценок');
+    }
+
+    function openSettings(){
+      openModal(`<div class="modal-head"><h2>Настройки и данные</h2><button class="close-btn" data-close>×</button></div><div class="settings-list"><div class="settings-item"><div><strong>Управление предметами</strong><span>Добавить, переименовать или удалить.</span></div><button class="secondary-btn" id="settingsSubjects">Открыть</button></div><div class="settings-item"><div><strong>Резервная копия</strong><span>Сохрани дневник в файл JSON.</span></div><button class="secondary-btn" id="exportData">Экспорт</button></div><div class="settings-item"><div><strong>Восстановить данные</strong><span>Загрузить ранее сохранённую копию.</span></div><button class="secondary-btn" id="importData">Импорт</button></div></div><input type="file" id="importFile" accept="application/json,.json" hidden /><p class="muted-small" style="margin-top:14px">Все данные хранятся в памяти браузера на этом устройстве. Периодически делай резервную копию, особенно перед очисткой данных браузера.</p>`);
+      $('#settingsSubjects').addEventListener('click',openSubjectsManager);
+      $('#exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='moy-dnevnik-backup.json';a.click();URL.revokeObjectURL(url);toast('Резервная копия сохранена');});
+      $('#importData').addEventListener('click',()=>$('#importFile').click());
+      $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.subjects)||!Array.isArray(x.grades)||!Array.isArray(x.schedule))throw new Error('bad');if(!confirm('Заменить текущие данные данными из файла?'))return;state={...emptyState(),...x};save();closeModal();render();toast('Данные восстановлены');}catch(err){toast('Не удалось прочитать файл копии');}});
+    }
+
+    // Navigation and page actions
+    $$('.nav-item').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+    $$('[data-go]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.go)));
+    $('#settingsBtn').addEventListener('click',openSettings);
+    $('#addLessonBtn').addEventListener('click',openLessonModal);
+    $('#addGradeBtn').addEventListener('click',()=>openGradeModal());
+    $('#manageSubjectsBtn').addEventListener('click',openSubjectsManager);
+    $('#manageSubjectsFromGrades').addEventListener('click',openSubjectsManager);
+    $('#dayTabs').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selectedDay=Number(b.dataset.day);renderSchedule();});
+    $('#scheduleList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit-lesson]'),del=e.target.closest('[data-delete-lesson]');if(edit)openLessonModal(edit.dataset.editLesson);if(del){state.schedule=state.schedule.filter(x=>x.id!==del.dataset.deleteLesson);save();renderSchedule();renderHome();toast('Урок удалён');}});
+    document.addEventListener('click',e=>{
+      const q=e.target.closest('[data-quarter]');if(q)setQuarter(q.dataset.quarter);
+      const editS=e.target.closest('[data-edit-subject]');if(editS)openSubjectModal(editS.dataset.editSubject);
+      const editG=e.target.closest('[data-edit-grade]');if(editG)openGradeModal(editG.dataset.editGrade);
+      const delG=e.target.closest('[data-delete-grade]');if(delG){state.grades=state.grades.filter(g=>g.id!==delG.dataset.deleteGrade);save();render();toast('Оценка удалена');}
+      const color=e.target.closest('[data-color]');if(color){selectedColor=color.dataset.color;$$('[data-color]').forEach(x=>x.classList.toggle('selected',x===color));}
+      if(e.target.closest('[data-close]'))closeModal();
+    });
+    $('#gradeFilter').addEventListener('change',renderGrades);$('#gradeSort').addEventListener('change',renderGrades);
+    $('#loadCalcSubject').addEventListener('click',loadSubjectIntoCalc);
+    $('#addCalcRow').addEventListener('click',()=>{calcRows.push({value:'',bonus:0,weight:1});renderCalc();});
+    $('#calcList').addEventListener('input',e=>{const row=e.target.closest('.calc-item');if(!row)return;const i=$$('.calc-item').indexOf(row);const key=e.target.dataset.calc;if(key&&calcRows[i]){calcRows[i][key]=e.target.value;calculateCalcResults();}});
+    $('#calcList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-calc]');if(!b)return;calcRows.splice(Number(b.dataset.removeCalc),1);renderCalc();});
+    $('#calcTarget').addEventListener('change',renderCalc);$('#calcNextWeight').addEventListener('input',renderCalc);
+    $('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeModal();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+    // First launch starts blank; seed one empty line in the calculator for convenience.
+    calcRows=[{value:'',bonus:0,weight:1}];
+    render();renderCalc();
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  })();
+  </script>
+</body>
+</html>

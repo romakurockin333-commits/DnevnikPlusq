@@ -1,0 +1,13 @@
+{
+  "name": "Мой Дневник",
+  "short_name": "Дневник",
+  "description": "Личный электронный дневник: расписание, оценки и калькулятор среднего балла.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f4fa",
+  "theme_color": "#17172b",
+  "lang": "ru",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
